@@ -337,6 +337,16 @@ const CSS = `
 .slide .ch6 img{width:clamp(44px,7cqw,90px);height:auto;image-rendering:pixelated}
 .slide .ch6 span{padding:.3em .7em;border-radius:10px;background:#0b0b14;color:#e9e3a8;border:2px solid #555}
 .slide .sm6{zoom:.78}
+.slide .nw7{display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(8px,1.4cqw,18px);width:100%;max-width:1100px}
+.slide .nw7>div{display:grid;justify-items:center;gap:.35em;padding:clamp(10px,1.6cqw,20px) 8px;border-radius:12px;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.12);text-align:center}
+.slide .nw7 img,.slide .nw7 .chest7{width:clamp(44px,6.5cqw,84px);height:clamp(44px,6.5cqw,84px);image-rendering:pixelated}
+.slide .nw7 b{font-size:clamp(1rem,2.1cqw,1.6rem)}
+.slide .nw7 small{font-size:clamp(.8rem,1.4cqw,1.1rem);opacity:.8}
+.slide .chest7{display:block;border-radius:4px;background:linear-gradient(#a0662a 0 42%,#3b2410 42% 48%,#8a5524 48%);border:3px solid #3b2410;position:relative}
+.slide .chest7::after{content:"";position:absolute;left:41%;top:34%;width:18%;height:24%;background:#d9d9d9;border:2px solid #444}
+.slide .air7{display:block;background:radial-gradient(circle at 20% 30%,#ffe94a 0 6%,transparent 7%),radial-gradient(circle at 70% 20%,#ffe94a 0 5%,transparent 6%),radial-gradient(circle at 50% 70%,#fff 0 5%,transparent 6%),radial-gradient(circle at 85% 65%,#ffe94a 0 4%,transparent 5%),#1b1030;border-radius:10px}
+.slide .tz7{display:grid;place-items:center;gap:.2em}
+.slide .tz7 b{font-family:var(--display);font-size:clamp(6rem,18cqw,14rem);line-height:1;color:#0b0812;text-shadow:0 0 28px #b48cff,0 0 3px #b48cff}
 .slide .ar6{font-size:clamp(2rem,5cqw,4rem);align-self:center}
 .slide .q6{display:grid;place-items:center;width:1.6em;height:1.6em;margin:0 auto;font-size:2.2em;font-weight:800;border:3px dashed currentColor;border-radius:10px}
 .slide .sh5s{display:flex;gap:clamp(10px,2cqw,26px);justify-content:center;flex-wrap:wrap}
@@ -1140,6 +1150,34 @@ const DECK6 = [
     notes:"82–90 דק׳. כל אחד מסתכל על הפורטל של השכן, ואומר במשפט אחד מה יש מעבר לו. אחר כך נכנס ובודק. כולם סוגרים את מיינקראפט, ואז שומרים את העולם בדרייב." }
 ];
 H.DECKS[6] = DECK6;
+/* Lesson 7 (Ben, 1 Dec): five minutes from Ben, then the kids work alone with the page. */
+const DECK7 = [
+  { label:"פתיחה", html:`<div class="eye">שיעור 7 · מודים למיינקראפט</div><div class="row3">${img("block_sandstone", "ico")}${img("block_gold_ore", "ico")}${img("block_pumpkin_side", "ico")}${img("block_glowstone", "ico")}</div><h1>מעבדת הממד</h1><p class="sub">היום מנסים חמישה דברים חדשים בממד שלכם.</p>`,
+    ru:"Урок 7. Лаборатория измерения: сегодня пробуем пять новых вещей в твоём измерении.",
+    notes:"0–1 דק׳. היום הם עובדים לבד עם הדף. אומרים: ״הוספתי לכם דברים חדשים לממד. היום אתם חופשיים לנסות אותם.״" },
+
+  { label:"מה חדש", html:`<h2>חמישה דברים חדשים, ב״הממד שלי״</h2><div class="nw7">
+      <div>${img("block_sandstone")}<b>עוד שכבות</b><small>עד 4, בעובי שבוחרים</small></div>
+      <div>${img("block_gold_ore")}<b>עוד מינרלים</b><small>מתחת לאדמה</small></div>
+      <div>${img("block_pumpkin_side")}<b>על האדמה</b><small>קוביות פה ושם</small></div>
+      <div><span class="chest7"></span><b>תיבות אוצר</b><small>עם חפצים שבוחרים</small></div>
+      <div><span class="chest7 air7"></span><b>באוויר</b><small>אפר, ניצוצות, גחליליות</small></div></div>`,
+    ru:"Пять новых вещей в «Моё измерение»: ещё слои земли, ещё руда, блоки на земле, сундуки с сокровищами и то, что летает в воздухе.",
+    notes:"1–3 דק׳. אם אפשר: פותחים את הסטודיו על המקרן ומראים איפה כל אחד. כל אחד הוא שלב בדף: שלבים 2 עד 5." },
+
+  { label:"איך עובדים", html:`<h2>איך עובדים היום</h2><ol class="big"><li>משנים כמה דברים ביחד, בסטודיו.</li><li>לוחצים <b>לנסות במשחק</b>, ומחכים דקה.</li><li>נכנסים לממד, ובודקים מה יצא.</li></ol><p class="sub">משנים שכבות, מינרלים, דברים על האדמה או תיבות? הממד נבנה מחדש, ומה שבניתם בתוכו נמחק.</p>`,
+    ru:"Как работаем: меняешь сразу несколько вещей в студии, нажимаешь «Попробовать в игре» и ждёшь минуту, заходишь в измерение и смотришь. Если меняешь слои, руду, вещи на земле или сундуки, измерение строится заново, и всё, что ты построил(а) внутри, пропадёт.",
+    notes:"3–4 דק׳. העיקר: לא לחכות לבנייה אחרי כל שינוי קטן. ומי שבנה משהו בממד ורוצה לשמור אותו: לא נוגע בשכבות, במינרלים, בדברים שעל האדמה ובתיבות. ״מה מרחף באוויר״ לא בונה את הממד מחדש." },
+
+  { label:"בשבוע הבא", html:`<div class="tz7"><b>?</b><h2>בשבוע הבא: היצור הראשון שלכם</h2><p class="sub">יצור שחי בממד שלכם. כבר היום, על דף: איך הוא נראה, ומה הוא עושה כשהוא רואה אתכם?</p></div>`,
+    ru:"На следующей неделе: твоё первое существо, которое будет жить в твоём измерении. Уже сегодня нарисуй на листе, как оно выглядит и что делает, когда видит тебя.",
+    notes:"4–5 דק׳. רק מסקרנים. מי שמסיים מוקדם מצייר את היצור על דף. זה גם שלב 7 בדף." },
+
+  { label:"סיום", html:`<h1>ציד אוצר</h1><p class="sub">חבר נכנס לממד שלכם ומחפש תיבה. אחר כך: סוגרים את מיינקראפט, ושומרים בדרייב.</p>`,
+    ru:"Охота за сокровищами: друг заходит в твоё измерение и ищет сундук. Потом закрой Minecraft и сохрани мир в Drive.",
+    notes:"סוף השיעור. מי שמחליף אותך יכול להציג את השקופית הזאת: חבר מחפש תיבה בממד של השכן, ואז כולם שומרים בדרייב." }
+];
+H.DECKS[7] = DECK7;
 window.STAGE = { apply, bind, tick, CSS, fmt };
 const baseInject = H.injectStyle;
 H.injectStyle = doc => { baseInject(doc); const st = doc.createElement("style"); st.textContent = CSS; (doc.head || doc.documentElement).appendChild(st); };

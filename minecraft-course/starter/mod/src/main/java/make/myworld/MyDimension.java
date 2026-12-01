@@ -5,9 +5,13 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 
+import com.mojang.serialization.Codec;
+
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
@@ -15,17 +19,26 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.LevelResource;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * The kid's own dimension, designed in the studio's "my dimension" panel. Its ground, sky and plants are data files
@@ -45,9 +58,31 @@ public final class MyDimension {
     /** The ground's design (shape, layers, sea, mineral, plants) as text, to see when it changed. */
     static String ground = "";
 
-    static void register() {
+    /** The studio's treasure chests: tools/common.ps1 names "myworld:loot_chest" in the dimension's features. */
+    static final DeferredRegister<Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, MyWorld.MOD_ID);
+    static final Supplier<Feature<NoneFeatureConfiguration>> LOOT_CHEST = FEATURES.register("loot_chest", () -> new LootChest(NoneFeatureConfiguration.CODEC));
+    /** What's inside: the items the kid picked in the studio (data/myworld/loot_table/chests/my_chest.json). */
+    static final ResourceKey<LootTable> CHEST_LOOT = ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(MyWorld.MOD_ID, "chests/my_chest"));
+
+    static void register(IEventBus modEventBus) {
         NeoForge.EVENT_BUS.addListener(MyDimension::onServerTick);
         NeoForge.EVENT_BUS.addListener(MyDimension::onAboutToStart);
+        FEATURES.register(modEventBus);
+    }
+
+    /** A chest on the ground, facing any way, filled from the kid's list the first time someone opens it. */
+    static final class LootChest extends Feature<NoneFeatureConfiguration> {
+        LootChest(Codec<NoneFeatureConfiguration> codec) { super(codec); }
+
+        @Override
+        public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
+            WorldGenLevel level = ctx.level();
+            BlockPos at = ctx.origin();
+            if (!level.getBlockState(at).isAir() || !level.getBlockState(at.below()).isFaceSturdy(level, at.below(), Direction.UP)) return false;
+            level.setBlock(at, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.Plane.HORIZONTAL.getRandomDirection(ctx.random())), 2);
+            RandomizableContainer.setBlockEntityLootTable(level, ctx.random(), at, CHEST_LOOT);
+            return true;
+        }
     }
 
     /**

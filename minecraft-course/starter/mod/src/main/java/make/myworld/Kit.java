@@ -102,6 +102,8 @@ public final class Kit {
                 MyDimension.name = text(dim, "name");
                 StringBuilder ground = new StringBuilder();
                 for (String k : new String[] { "shape", "top", "under", "deep", "fluid", "ore", "plants", "tree" }) ground.append(k).append('=').append(dim.get(k)).append(';');
+                // Added 1 Dec, counted only when the kid used them, so a dimension without them isn't made again.
+                for (String k : new String[] { "layers", "ores", "scatter", "chest" }) if (dim.has(k) && !dim.get(k).isJsonNull()) ground.append(k).append('=').append(dim.get(k)).append(';');
                 MyDimension.ground = ground.toString();
             }
             // The portal to the dimension (lesson 6): frame block, key item, standing or lying, the inside's size.
@@ -174,7 +176,7 @@ public final class Kit {
     static void register(IEventBus modEventBus) {
         loadStudio();
         StudioPower.register();   // the studio blocks' game events: right-click a creature, kill, hurt, projectile hits, waits
-        MyDimension.register();   // the kid's own dimension: gravity there
+        MyDimension.register(modEventBus);   // the kid's own dimension: gravity there, and its treasure chests
         MyPortal.load();          // the portal's block, before the blocks are registered
         MyPortal.register();      // lighting the portal, and going through it
         NeoForge.EVENT_BUS.addListener(Kit::giveRecipes);

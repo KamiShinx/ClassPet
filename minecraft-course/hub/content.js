@@ -65,6 +65,9 @@ kbd{font-family:var(--mono);font-size:.82em;background:var(--sunk);border:1px so
 .progress .row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .timeline{margin-top:36px;display:grid;gap:34px;position:relative}
 .unit{display:grid;grid-template-columns:56px 1fr;gap:16px}
+.tz7{display:grid;place-items:center;gap:8px;padding:28px;border-radius:8px;background:radial-gradient(circle at 50% 40%,#3a2a55,#120c1c);color:#fff;text-align:center}
+.tz7 b{font-family:var(--display);font-size:7rem;line-height:1;color:#0b0812;text-shadow:0 0 18px #b48cff,0 0 2px #b48cff}
+.tz7 span{font-weight:800;letter-spacing:.04em;color:#d9c8ff}
 .unit .ico{width:56px;height:56px;border-radius:4px;display:grid;place-items:center;color:#fff;font-family:var(--display);font-size:1.5rem;box-shadow:inset 0 -6px 0 rgba(0,0,0,.22)}
 .unit .head{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;margin-bottom:12px}
 .unit .head h2{font-size:1.5rem}
@@ -644,28 +647,29 @@ const UNITS = [
       {n:3, title:"איך מכינים את החפץ?", build:"מתכון לחפץ שלכם: ממה מכינים אותו ב־Crafting Table", open:true},
       {n:4, title:"ממד משלכם", build:"ממד על הדף, ובקבוק שמביא אותו למשחק", open:true},
       {n:5, title:"נכנסים לממד", build:"הממד מהדף הופך לעולם אמיתי במשחק", open:true},
-      {n:6, title:"פורטל לממד", build:"פורטל משלכם, שבונים במשחק ונכנסים בו לממד", open:true} ] },
+      {n:6, title:"פורטל לממד", build:"פורטל משלכם, שבונים במשחק ונכנסים בו לממד", open:true},
+      {n:7, title:"מעבדת הממד", build:"עוד שכבות, דברים על האדמה, תיבות אוצר ומה מרחף באוויר", open:true} ] },
   { n:3, name:"המקום והיצור הראשון", sub:"עולם שיש בו חוקים", color:"#8A5A2B", icon:"3",
     lessons:[
-      {n:7, title:"חוק של העולם", build:"חוק ״כש... אם... אז...״ שעובד במשחק"},
       {n:8, title:"היצור הראשון", build:"יצור עם סימן אזהרה לפני שהוא תוקף"},
-      {n:9, title:"הכול מתחבר", build:"יצור שחי במקום שלכם ומפיל חפץ שלכם"} ] },
+      {n:9, title:"חוק של העולם", build:"חוק ״כש... אם... אז...״ שעובד במשחק"},
+      {n:10, title:"הכול מתחבר", build:"יצור שחי במקום שלכם ומפיל חפץ שלכם"} ] },
   { n:4, name:"תערוכה 1", sub:"כולם משחקים בעולם של כולם", color:"#C98A0C", icon:"★",
-    lessons:[ {n:10, title:"תערוכה 1", build:"כולם משחקים בעולמות של כולם"} ] },
+    lessons:[ {n:11, title:"תערוכה 1", build:"כולם משחקים בעולמות של כולם"} ] },
   { n:5, name:"יצור החתימה", sub:"היצור שרק אתם יכולתם להמציא", color:"#7A3E9D", icon:"5",
     lessons:[
-      {n:11, title:"מעצבים יצור", build:"צללית, תכונה אחת, 2–4 צבעים"},
-      {n:12, title:"בונים לו מודל", build:"מודל מקוביות, ציור ותנועה, בסטודיו"},
-      {n:13, title:"מכניסים למשחק", build:"היצור שלכם זז בתוך העולם"},
-      {n:14, title:"איך הוא נלחם", build:"אפשר לנצח אותו, אבל לא בניסיון הראשון"},
-      {n:15, title:"שביל הסיפור", build:"הישגים שמובילים את השחקן בעולם"} ] },
+      {n:12, title:"מעצבים יצור", build:"צללית, תכונה אחת, 2–4 צבעים"},
+      {n:13, title:"בונים לו מודל", build:"מודל מקוביות, ציור ותנועה, בסטודיו"},
+      {n:14, title:"מכניסים למשחק", build:"היצור שלכם זז בתוך העולם"},
+      {n:15, title:"איך הוא נלחם", build:"אפשר לנצח אותו, אבל לא בניסיון הראשון"},
+      {n:16, title:"שביל הסיפור", build:"הישגים שמובילים את השחקן בעולם"} ] },
   { n:6, name:"מסיימים ומראים", sub:"עולם שלם שאחרים משחקים בו", color:"#B23A27", icon:"6",
     lessons:[
-      {n:16, title:"הבחירה שלכם א׳", build:"יצור שני, חוק שני, או בוס"},
-      {n:17, title:"הבחירה שלכם ב׳", build:"ממשיכים את מה שבחרתם"},
-      {n:18, title:"מסיימים", build:"שום דבר חדש, רק תיקונים"},
-      {n:19, title:"חזרה גנרלית", build:"שותף משחק בעולם שלכם, ואתם מתקנים מה שלא עבד"},
-      {n:20, title:"תערוכה 2", build:"המשפחות מגיעות ומשחקות בעולם שלכם"} ] }
+      {n:17, title:"הבחירה שלכם א׳", build:"יצור שני, חוק שני, או בוס"},
+      {n:18, title:"הבחירה שלכם ב׳", build:"ממשיכים את מה שבחרתם"},
+      {n:19, title:"מסיימים", build:"שום דבר חדש, רק תיקונים"},
+      {n:20, title:"חזרה גנרלית", build:"שותף משחק בעולם שלכם, ואתם מתקנים מה שלא עבד"},
+      {n:21, title:"תערוכה 2", build:"המשפחות מגיעות ומשחקות בעולם שלכם"} ] }
 ];
 
 /* ===== pixel silhouettes (side or front view, # = filled) ===== */
@@ -1426,6 +1430,79 @@ const L6 = {
   ]
 };
 
+/* Lesson 7 (Ben, 1 Dec): a lab day. Ben is out for part of it, so the page leads: five new things in the studio's
+   "my dimension", each its own step, then free building, and a teaser for next week's first creature. */
+const L7 = {
+  n:7, unit:"יחידה 2 · החפצים הראשונים", title:"שיעור 7: מעבדת הממד",
+  stations:[["מה חדש",1],["מתחת",2],["על האדמה",3],["אוצר",4],["באוויר",5],["חופשי",6],["בשבוע הבא",7],["דרייב",8]],
+  steps:[
+    { title:"היום: מעבדה",
+      body:`<p>בסטודיו, ב״הממד שלי״, יש חמישה דברים חדשים. היום אין משימה אחת: מנסים, משנים, ונכנסים לממד לראות מה יצא.</p>`,
+      visual:()=>road([["שכבות","עוד שכבות באדמה"],["מינרלים","עוד מינרלים מתחת לאדמה"],["על האדמה","קוביות שמונחות פה ושם"],["אוצר","תיבות עם חפצים שאתם בוחרים"],["באוויר","מה מרחף בשמיים של הממד"]]),
+      note:"משנים כמה דברים ביחד, ורק אז לוחצים <b>לנסות במשחק</b>. המשחק נפתח בערך בדקה, אז לא מנסים אחרי כל שינוי קטן." },
+
+    { title:"מתחת לאדמה: שכבות ומינרלים",
+      body:`<ol><li>בסטודיו, ב״הממד שלי״, ב״השכבות״: <b>+ עוד שכבה</b>.</li><li>בוחרים קובייה ועובי: דקה, בינונית או עבה. אפשר עד 4 שכבות.</li><li>ב״המינרל הנדיר״: <b>+ עוד מינרל</b>. לכל מינרל בוחרים כמה יש ממנו, ואיפה הוא.</li><li>במשחק חופרים למטה, ורואים את השכבות אחת אחרי השנייה.</li></ol>`,
+      visual:()=>studioIn({ parts:["dim"] }),
+      hints:[
+        "כשמשנים שכבות, מינרלים, דברים על האדמה או תיבות, הממד נבנה מחדש, ומה שבניתם בתוכו נמחק. מה שבניתם בעולם הרגיל נשאר.",
+        "שכבה של קובייה שמאירה (Glowstone, Sea Lantern): מתחת לאדמה לא יהיה חושך.",
+        "״+ עוד מינרל״ מופיע רק כשיש כבר מינרל נדיר ראשון."
+      ] },
+
+    { title:"מה מפוזר על האדמה",
+      body:`<ol><li>ב״הממד שלי״: <b>+ משהו על האדמה</b>.</li><li>בוחרים קובייה, וכמה ממנה: מעט, בינוני או הרבה.</li><li>אפשר עד 5 דברים שונים.</li></ol><p>הקוביות מונחות פה ושם על האדמה, כמו סלעים או דלעות. מי שנכנס לממד רואה אותן מיד.</p>`,
+      visual:()=>studioIn({ parts:["dim"] }),
+      hints:[
+        "שמים על האדמה קובייה שציירתם: כולם מבינים מיד שזה הממד שלכם.",
+        "״הרבה״ זה באמת הרבה. מתחילים ב״מעט״.",
+        "דברים שצריכים אדמה, כמו פרחים, צומחים רק על Grass Block או Dirt."
+      ] },
+
+    { title:"תיבות אוצר",
+      body:`<ol><li>ב״הממד שלי״: <b>+ תיבות אוצר</b>.</li><li>בוחרים מה יש בתיבות: עד 9 חפצים, גם החפצים שלכם.</li><li>בוחרים כמה תיבות יהיו בממד.</li><li>במשחק מחפשים תיבה על האדמה, ופותחים אותה.</li></ol><p>בכל תיבה יש כמה מהחפצים שבחרתם, בהגרלה. כל תיבה קצת שונה.</p>`,
+      visual:()=>studioIn({ parts:["dim"] }),
+      hints:[
+        "חפץ נדיר בתיבה נותן סיבה לחפש.",
+        "מה שבתיבה מספר משהו על הממד: בממד של לבה, מה מוצאים בתיבה?",
+        "אתגר: חבר נכנס לממד שלכם ומחפש תיבה. כמה זמן לוקח למצוא?"
+      ] },
+
+    { title:"מה מרחף באוויר",
+      body:`<ol><li>ב״הממד שלי״, ב״השמיים והערפל״: <b>מה מרחף באוויר</b>.</li><li>בוחרים: אפר, ניצוצות, פתיתי שלג, גחליליות ועוד.</li><li>בוחרים כמה: מעט, בינוני או הרבה.</li></ol>`,
+      visual:()=>studioIn({ parts:["dim"] }),
+      hints:[
+        "את זה אפשר לשנות בלי שהממד נבנה מחדש: מה שבניתם בממד נשאר.",
+        "גחליליות בממד שבו תמיד לילה.",
+        "אפר אפור ושמיים כהים: זה נראה כמו ממד אחרי שריפה."
+      ] },
+
+    { title:"חופשי: הממד הכי שלכם",
+      body:`<p>עכשיו בונים מה שרוצים. כמה רעיונות:</p><ul><li>מה שעוד לא סיימתם: הפורטל, העץ, מקום סביב הפורטל.</li><li>ממד שמספר סיפור: מה קרה כאן לפני שהגעתם?</li><li>ציד אוצר: מחביאים חפץ שלכם בתיבות, וחבר מחפש.</li><li>מציירים חפץ חדש בסטודיו, ושמים אותו בתיבות של הממד.</li></ul>`,
+      hints:[
+        "לפני שמשנים שכבות, מינרלים, דברים על האדמה או תיבות, עוברים בפורטל ומסתכלים: מה רוצים לשמור?",
+        "תקועים? שלב 1 בדף הזה מזכיר את כל מה שחדש."
+      ] },
+
+    { title:"בשבוע הבא: היצור הראשון",
+      body:`<p>בשבוע הבא בונים יצור משלכם: יצור שחי בממד שלכם.</p><p>כבר עכשיו, על דף: איך הוא נראה? איפה הוא חי בממד? ומה הוא עושה כשהוא רואה אתכם?</p>`,
+      visual:()=>`<div class="tz7"><b>?</b><span>היצור שלכם</span></div>` },
+
+    { title:"שומרים ומסיימים",
+      body:`<ul><li>נותנים לחבר להיכנס לממד שלכם ולמצוא תיבה.</li><li>סוגרים את מיינקראפט.</li><li>שומרים את העולם בדרייב:</li></ul>`,
+      visual:()=>driveBox() }
+  ],
+  challenges:[
+    {id:"layer", lvl:"חובה", t:"עוד שכבה", d:"הוספתי שכבה לממד, ומצאתי אותה כשחפרתי במשחק."},
+    {id:"chest", lvl:"חובה", t:"תיבת אוצר", d:"מצאתי בממד שלי תיבה, ופתחתי אותה."},
+    {id:"ground", lvl:"אתגר", t:"על האדמה", d:"יש על האדמה של הממד שלי קובייה שבחרתי."},
+    {id:"ores", lvl:"אתגר", t:"שני מינרלים", d:"בממד שלי יש לפחות שני מינרלים שונים."},
+    {id:"air", lvl:"אתגר", t:"באוויר", d:"משהו מרחף באוויר של הממד שלי."},
+    {id:"hunt", lvl:"אתגר", t:"ציד אוצר", d:"חבר נכנס לממד שלי ומצא תיבה."},
+    {id:"mob", lvl:"אתגר", t:"היצור שלי, על דף", d:"ציירתי את היצור שיחיה בממד שלי."}
+  ]
+};
+
 const GEM_TEXT = `RULES FOR THIS CHAT. Follow them for every answer in this chat.
 You are the Mod Helper for a class of 11-13-year-olds in Israel who are each building their own Minecraft mod. Their teacher is Ben. Answer in simple, short Hebrew. If the kid writes to you in English, answer in simple English. Code, file names and paths stay in English.
 
@@ -1478,7 +1555,7 @@ const TEACHER_CHECK = [
 function applyReveal(root, set){
   root.querySelectorAll("[data-sil]").forEach(b => { if (set.has(+b.dataset.sil)) { b.classList.add("shown"); b.querySelector(".nm").textContent = MOBS[+b.dataset.sil].name; } });
 }
-const LESSONS = { 1: L1, 2: L2, 3: L3, 4: L4, 5: L5, 6: L6 };
+const LESSONS = { 1: L1, 2: L2, 3: L3, 4: L4, 5: L5, 6: L6, 7: L7 };
 const DECKS = { 1: SLIDES };
 window.HUB = { CSS, injectStyle, FONT_HREF, GEM_LINK, LS, esc, UNITS, MOBS, silSVG, EQ, ROLES, VAGUE_SPECIFIC,
   gemPromptBox, L1, worldCardForm, bindWorldCard, bindCopy, bindSil, applyReveal, SLIDES, GEM_TEXT, TEACHER_CHECK,

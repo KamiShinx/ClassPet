@@ -280,6 +280,15 @@ const TREES = [["oak","עגול","M30 40h4V24h-4zM32 4a14 12 0 1 0 .1 0z"],["bir
   ["fancy","ענק","M30 40h4V14h-4zM14 16a10 8 0 1 0 .1 0zM50 14a10 8 0 1 0 .1 0zM32 0a12 9 0 1 0 .1 0z"],["spruce","חרוטי","M30 40h4v-6h-4zM32 2L16 34h32z"],
   ["cherry","רחב","M30 40h4V22h-4zM32 6a24 10 0 1 0 .1 0z"],["dark","עבה","M27 40h10V22H27zM32 2a18 14 0 1 0 .1 0z"]];
 const TREEN = [["few","מעט"],["some","בינוני"],["lots","הרבה"]];
+/* 1 Dec: more layers, more minerals, things lying on the ground, treasure chests, something floating in the air.
+   S.world.dim.layers / ores / scatter = lists, dim.chest = { items, n }, dim.air + dim.airn. Empty lists are deleted,
+   so a dimension that doesn't use them isn't made again (Kit.java counts them only when they're there). */
+const THICK = [["thin","דקה"],["mid","בינונית"],["thick","עבה\u200B"]];   // \u200B: not the tree shape "עבה" in the translations
+const AIRS = [["","כלום"],["ash","אפר לבן"],["dark","אפר אפור"],["red","ניצוצות אדומים"],["blue","ניצוצות כחולים"],["snow","פתיתי שלג"],["fireflies","גחליליות"],["sparks","ניצוצות לבנים"],["petals","אבקה ירוקה"]];
+const AIRC = { ash:"#e6e6e6", dark:"#555", red:"#ff4a3d", blue:"#3fd6ff", snow:"#fff", fireflies:"#ffe94a", sparks:"#fff", petals:"#9be36b" };
+const LISTS = { lay:"layers", ore:"ores", sc:"scatter" };
+const NEWROW = { layers: () => ({ b:"minecraft:stone", n:"mid" }), ores: () => ({ b:"minecraft:diamond_ore", rare:"rare", depth:"deep" }), scatter: () => ({ b:"minecraft:mossy_cobblestone", n:"some" }) };
+const chs2 = (lst, i, f, list, cur) => `<div class="chs">${list.map(([v, t]) => `<button data-lk="${lst}:${i}:${f}" data-dv="${v}" class="${cur === v ? "on" : ""}">${t}</button>`).join("")}</div>`;
 function ensureDim(){
   if (!S.world.dim){ S.world.dim = { name:"", shape:"hills", top:"minecraft:grass_block", under:"minecraft:dirt", deep:"minecraft:stone", fluid:"water", sky:"#78a7ff", fog:"#c0d8ff", time:"cycle", gravity:"normal", ore:null, plants:[], nobed:false, nowater:false }; save(); }
   return S.world.dim;
@@ -287,7 +296,7 @@ function ensureDim(){
 const chs = (key, list, cur) => `<div class="chs">${list.map(([v, t]) => `<button data-dk="${key}" data-dv="${v}" class="${cur === v ? "on" : ""}">${t}</button>`).join("")}</div>`;
 const curBtn = (key, code, ph) => `<button class="dm-cur${S.pick === key ? " on" : ""}" data-pick="${key}">${code ? ingPic(code) : `<span class="rc-pic"><em>?</em></span>`}<small>${esc(code ? ingName(code) : ph)}</small></button>`;
 function dimHTML(){
-  const d = ensureDim(), o = d.ore || {}, tr = d.tree, pal = S.pick && S.pick !== "drop" ? pickPal(true) : "";
+  const d = ensureDim(), o = d.ore || {}, tr = d.tree, ch = d.chest, pal = S.pick && S.pick !== "drop" ? pickPal(S.pick !== "chest") : "";
   const at = k => S.pick === k ? pal : "";
   return `<div class="dm">
     <div class="dm-top"><label class="st-wn st-wn-big"><span>השם של הממד</span><input data-dt="name" maxlength="40" value="${esc(d.name || "")}" placeholder="למשל: ממלכת הלבה"></label>
@@ -296,12 +305,25 @@ function dimHTML(){
     <section><h3>השכבות</h3><div class="dm-layers">
       <div><span>למעלה</span>${curBtn("top", d.top, "בוחרים")}</div><div><span>מתחת</span>${curBtn("under", d.under, "בוחרים")}</div><div><span>הכי עמוק</span>${curBtn("deep", d.deep, "בוחרים")}</div></div>
       ${at("top")}${at("under")}${at("deep")}
+      ${(d.layers || []).map((l, i) => `<div class="st-row dm-row"><span>עוד שכבה ${i + 1}</span>${curBtn("lay:" + i, l.b, "בוחרים")}${chs2("layers", i, "n", THICK, l.n || "mid")}<button class="btn ghost" data-ldel="layers:${i}" aria-label="להוריד">✕</button></div>${at("lay:" + i)}`).join("")}
+      ${(d.layers || []).length < 4 ? `<div class="st-row"><button class="btn" data-ladd="layers">+ עוד שכבה</button><small class="st-hint">עוד שכבות מתחת לשכבה העליונה, בעובי שאתם בוחרים.</small></div>` : ""}
       ${d.shape === "flat" || d.shape === "islands" ? "" : `<div class="st-row"><span>הים</span>${chs("fluid", SEAS, d.fluid || "water")}</div>`}</section>
     <section><h3>המינרל הנדיר</h3><div class="st-row">${curBtn("ore", o.b, "בלי מינרל")}${o.b ? `<button class="btn ghost" data-noore>בלי מינרל</button>` : ""}</div>${at("ore")}
-      ${o.b ? `<div class="st-row"><span>כמה</span>${chs("rare", RARES, o.rare || "rare")}</div><div class="st-row"><span>איפה</span>${chs("depth", DEPTHS, o.depth || "deep")}</div>` : ""}</section>
+      ${o.b ? `<div class="st-row"><span>כמה</span>${chs("rare", RARES, o.rare || "rare")}</div><div class="st-row"><span>איפה</span>${chs("depth", DEPTHS, o.depth || "deep")}</div>` : ""}
+      ${(d.ores || []).map((m, i) => `<div class="dm-oreb"><div class="st-row">${curBtn("ore:" + i, m.b, "בוחרים")}<button class="btn ghost" data-ldel="ores:${i}" aria-label="להוריד">✕</button></div>${at("ore:" + i)}
+        <div class="st-row"><span>כמה</span>${chs2("ores", i, "rare", RARES, m.rare || "rare")}</div><div class="st-row"><span>איפה</span>${chs2("ores", i, "depth", DEPTHS, m.depth || "deep")}</div></div>`).join("")}
+      ${o.b && (d.ores || []).length < 4 ? `<div class="st-row"><button class="btn" data-ladd="ores">+ עוד מינרל</button></div>` : ""}</section>
+    <section><h3>מה מפוזר על האדמה</h3>
+      ${(d.scatter || []).map((x, i) => `<div class="st-row dm-row">${curBtn("sc:" + i, x.b, "בוחרים")}<span>כמה</span>${chs2("scatter", i, "n", TREEN, x.n || "some")}<button class="btn ghost" data-ldel="scatter:${i}" aria-label="להוריד">✕</button></div>${at("sc:" + i)}`).join("")}
+      ${(d.scatter || []).length < 5 ? `<div class="st-row"><button class="btn" data-ladd="scatter">+ משהו על האדמה</button><small class="st-hint">קוביות שמונחות פה ושם על האדמה: סלעים, זהב, הקוביות שלכם.</small></div>` : ""}</section>
+    <section><h3>תיבות אוצר</h3>${ch ? `<div class="dm-loot">${(ch.items || []).map((c, i) => `<button class="dm-cur" data-cdel="${i}" title="להוציא מהתיבה">${ingPic(c)}<small>${esc(ingName(c))} ✕</small></button>`).join("")}${(ch.items || []).length < 9 ? curBtn("chest", "", "+ חפץ לתיבה") : ""}</div>${at("chest")}
+      <div class="st-row"><span>כמה תיבות</span>${chs("chn", TREEN, ch.n || "some")}<button class="btn ghost" data-nochest>בלי תיבות</button></div>
+      <small class="st-hint">בכל תיבה יש כמה מהחפצים האלה, בהגרלה. עד 9 חפצים.</small>`
+      : `<div class="st-row"><button class="btn" data-addchest>+ תיבות אוצר</button><small class="st-hint">תיבות על האדמה של הממד, עם חפצים שאתם בוחרים.</small></div>`}</section>
     <section><h3>השמיים והערפל</h3><div class="st-row dm-sky"><label>שמיים<input type="color" data-dt="sky" value="${esc(d.sky)}"></label><label>ערפל<input type="color" data-dt="fog" value="${esc(d.fog)}"></label>
       <div class="dm-skies">${SKIES.map(([s, f]) => `<button data-sky="${s},${f}" style="background:linear-gradient(${s},${f})" aria-label="שמיים"></button>`).join("")}</div></div>
-      <div class="st-row"><span>הזמן</span>${chs("time", TIMES5, d.time || "cycle")}</div></section>
+      <div class="st-row"><span>הזמן</span>${chs("time", TIMES5, d.time || "cycle")}</div>
+      <div class="st-row"><span>מה מרחף באוויר</span>${chs("air", AIRS, d.air || "")}</div>${d.air ? `<div class="st-row"><span>כמה</span>${chs("airn", TREEN, d.airn || "some")}</div>` : ""}</section>
     <section><h3>החוקים</h3><div class="st-row"><span>כוח המשיכה</span>${chs("gravity", GRAVS, d.gravity || "normal")}</div>
       <div class="st-row"><span>מה אי אפשר לעשות שם</span><label class="rc-any"><input type="checkbox" data-dc="nowater" ${d.nowater ? "checked" : ""}> לשפוך מים: הם מתאדים</label><label class="rc-any"><input type="checkbox" data-dc="nobed" ${d.nobed ? "checked" : ""}> לישון: המיטה מתפוצצת</label></div></section>
     <section><h3>מה צומח?</h3><div class="dm-plants">${PLANTS.map(([v, t, pic, on]) => `<button data-plant="${v}" class="${(d.plants || []).includes(v) ? "on" : ""}">${ingPic("minecraft:" + pic)}<b>${t}</b><small>${on}</small></button>`).join("")}</div></section>
@@ -327,7 +349,10 @@ function drawDim(cv){
   const sky = g.createLinearGradient(0, 0, 0, Hh * 0.7); sky.addColorStop(0, dark(d.sky)); sky.addColorStop(1, dark(d.fog));
   g.fillStyle = sky; g.fillRect(0, 0, W, Hh); g.imageSmoothingEnabled = false;
   if (d.shape === "caves"){ g.fillStyle = "rgba(12,12,16,.7)"; g.fillRect(0, 0, W, Hh); }   // inside a cave the sky is far away
-  const top = tileOf(d.top), under = tileOf(d.under), deep = tileOf(d.deep), ore = d.ore && d.ore.b ? tileOf(d.ore.b) : null;
+  const top = tileOf(d.top), under = tileOf(d.under), deep = tileOf(d.deep);
+  const ores = [d.ore].concat(d.ores || []).filter(m => m && m.b).map(m => tileOf(m.b)), ore = ores.length ? ores[0] : null;
+  const band = [top].concat(...(d.layers || []).map(l => Array(l.n === "thick" ? 2 : 1).fill(tileOf(l.b))), [under, under, under]);
+  const scat = (d.scatter || []).map(x => tileOf(x.b)), chest = d.chest && (d.chest.items || []).length ? tileOf("minecraft:chest") : null;
   const sea = d.shape === "flat" || d.shape === "islands" || d.fluid === "none" ? 0 : Math.round(rows * 0.55);
   const surf = x => { const s = d.shape; return s === "flat" ? Math.round(rows * 0.5) : s === "mountains" ? Math.round(rows * 0.55 - Math.abs(Math.sin(x / 4.2)) * rows * 0.4 - Math.sin(x / 1.7) * 1.5)
     : s === "caves" ? Math.round(rows * 0.72 + Math.sin(x / 3) * 1.5) : Math.round(rows * 0.5 + Math.sin(x / 3.1) * 2.5 + Math.sin(x / 1.3)); };
@@ -344,8 +369,12 @@ function drawDim(cv){
     const s = Math.max(1, surf(x));
     if (d.shape === "caves"){ const c = Math.round(rows * 0.18 + Math.sin(x / 2.3) * 1.5); for (let y = 0; y <= c; y++) put(deep, x, y); }
     for (let y = s; y < rows; y++){
-      const k = y - s, t = k === 0 ? top : k < 4 ? under : deep;
-      put(ore && k >= 4 && rnd(x, y) ? ore : t, x, y);
+      const k = y - s, t = band[k] || deep;
+      put(ore && k >= band.length && rnd(x, y) ? ores[(x + y) % ores.length] : t, x, y);
+    }
+    if (d.shape !== "caves" && (!sea || s <= sea)){
+      if (scat.length && x % 5 === 2) put(scat[Math.floor(x / 5) % scat.length], x, s - 1);
+      else if (chest && x % 13 === 8) put(chest, x, s - 1);
     }
     if (d.tree && d.shape !== "caves" && x % 9 === 4 && (!sea || s <= sea)){
       const tk = tileOf(d.tree.trunk), lv = tileOf(d.tree.leaves);
@@ -355,6 +384,7 @@ function drawDim(cv){
     }
     if (sea) for (let y = sea; y < s; y++){ g.fillStyle = d.fluid === "lava" ? "rgba(255,110,0,.85)" : "rgba(40,90,220,.7)"; g.fillRect(x * T, y * T, T, T); }
   }
+  if (AIRC[d.air]){ g.fillStyle = AIRC[d.air]; const n = { few:14, some:40, lots:110 }[d.airn] || 40; for (let i = 0; i < n; i++) g.fillRect((i * 97) % W, (i * 53) % Math.round(Hh * 0.6), 3, 3); }
 }
 
 function bindPick(app, set, ground){
@@ -373,7 +403,8 @@ function bindDim(app){
   box.querySelectorAll("[data-dt]").forEach(inp => inp.addEventListener("input", () => { d[inp.dataset.dt] = inp.type === "color" ? inp.value : inp.value.trim(); save(); drawDim(box.querySelector("#dm-view")); }));
   box.querySelectorAll("[data-dk]").forEach(b => b.addEventListener("click", () => {
     const k = b.dataset.dk, v = b.dataset.dv;
-    if (k === "rare" || k === "depth") d.ore[k] = v; else if (k === "tshape" || k === "tn") d.tree[k === "tshape" ? "shape" : "n"] = v; else d[k] = v;
+    if (k === "rare" || k === "depth") d.ore[k] = v; else if (k === "tshape" || k === "tn") d.tree[k === "tshape" ? "shape" : "n"] = v;
+    else if (k === "chn") d.chest.n = v; else if (k === "air" && !v) delete d.air; else d[k] = v;
     again();
   }));
   box.querySelectorAll("[data-dc]").forEach(c => c.addEventListener("change", () => { d[c.dataset.dc] = c.checked; save(); }));
@@ -384,8 +415,19 @@ function bindDim(app){
   box.querySelectorAll("[data-pick]").forEach(b => b.addEventListener("click", () => { S.pick = S.pick === b.dataset.pick ? "" : b.dataset.pick; S.pickQ = ""; again(); }));
   const no = box.querySelector("[data-noore]"); if (no) no.addEventListener("click", () => { d.ore = null; again(); });
   const nt = box.querySelector("[data-notree]"); if (nt) nt.addEventListener("click", () => { d.tree = null; S.pick = ""; again(); });
+  box.querySelectorAll("[data-lk]").forEach(b => b.addEventListener("click", () => { const [l, i, f] = b.dataset.lk.split(":"); d[l][+i][f] = b.dataset.dv; again(); }));
+  box.querySelectorAll("[data-ladd]").forEach(b => b.addEventListener("click", () => {
+    const l = b.dataset.ladd; d[l] = (d[l] || []).concat(NEWROW[l]()); S.pick = Object.keys(LISTS).find(k => LISTS[k] === l) + ":" + (d[l].length - 1); S.pickQ = ""; again();
+  }));
+  box.querySelectorAll("[data-ldel]").forEach(b => b.addEventListener("click", () => { const [l, i] = b.dataset.ldel.split(":"); d[l].splice(+i, 1); if (!d[l].length) delete d[l]; S.pick = ""; again(); }));
+  box.querySelectorAll("[data-cdel]").forEach(b => b.addEventListener("click", () => { d.chest.items.splice(+b.dataset.cdel, 1); again(); }));
+  const ac = box.querySelector("[data-addchest]"); if (ac) ac.addEventListener("click", () => { d.chest = { items:[], n:"some" }; S.pick = "chest"; S.pickQ = ""; again(); });
+  const nc = box.querySelector("[data-nochest]"); if (nc) nc.addEventListener("click", () => { delete d.chest; S.pick = ""; again(); });
   const at = box.querySelector("[data-addtree]"); if (at) at.addEventListener("click", () => { d.tree = { trunk:"minecraft:oak_log", leaves:"minecraft:oak_leaves", shape:"oak", n:"some" }; again(); });
-  bindPick(box, code => { if (key === "ore") d.ore = Object.assign({ rare:"rare", depth:"deep" }, d.ore || {}, { b: code }); else if ((key === "ttrunk" || key === "tleaves") && d.tree) d.tree[key.slice(1)] = code; else if (key) d[key] = code; again(); }, true);
+  const row = /^(lay|ore|sc):(\d+)$/.exec(key || "");
+  bindPick(box, code => { if (row) d[LISTS[row[1]]][+row[2]].b = code;
+    else if (key === "chest") d.chest.items = (d.chest.items || []).filter(x => x !== code).concat(code).slice(0, 9);
+    else if (key === "ore") d.ore = Object.assign({ rare:"rare", depth:"deep" }, d.ore || {}, { b: code }); else if ((key === "ttrunk" || key === "tleaves") && d.tree) d.tree[key.slice(1)] = code; else if (key) d[key] = code; again(); }, key !== "chest");
 }
 function bindBlocks(app, embed){
   const box = app.querySelector(".bk"); if (!box) return;
@@ -879,6 +921,9 @@ const CSS = `
 .studio .dm-shapes svg{width:64px;height:40px;fill:#5d8c3a;background:#bcdcff;border-radius:4px}
 .studio .dm-shapes button.on,.studio .dm-plants button.on{border-color:var(--grass);background:var(--grass-soft);outline:2px solid var(--grass)}
 .studio .dm-layers{display:flex;flex-wrap:wrap;gap:12px}
+.studio .dm-row{align-items:center}
+.studio .dm-oreb{border-top:1px dashed var(--line);margin-top:8px;padding-top:8px}
+.studio .dm-loot{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
 .studio .dm-layers>div{display:grid;gap:4px;font-weight:700;color:var(--muted)}
 .studio .dm-cur{display:flex;gap:8px;align-items:center;min-width:170px;padding:5px 10px 5px 6px;font:inherit;font-weight:700;border:2px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);cursor:pointer}
 .studio .dm-cur.on,.studio .dm-cur:hover{border-color:var(--grass)}

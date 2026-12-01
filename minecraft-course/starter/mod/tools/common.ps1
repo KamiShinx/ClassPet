@@ -192,6 +192,8 @@ $script:DimPlants = [ordered]@{
     warped = @(9, 'minecraft:warped_forest_vegetation'); chorus = @(9, 'minecraft:chorus_plant'); cactus = @(9, 'minecraft:patch_cactus_desert')
     amethyst = @(2, 'minecraft:amethyst_geode'); lichen = @(9, 'minecraft:glow_lichen')
 }
+# What floats in the dimension's air (Ben, 1 Dec): studio name = Minecraft's particle.
+$script:DimAir = @{ ash = 'white_ash'; dark = 'ash'; red = 'crimson_spore'; blue = 'warped_spore'; snow = 'snowflake'; fireflies = 'firefly'; sparks = 'end_rod'; petals = 'spore_blossom_air' }
 # The kid's dimension: data files the game reads when the world opens (data/myworld/dimension/my_dimension.json and
 # what it names). Written fresh before every Play; with no dimension in the studio, none of them exist.
 function Invoke-PrepareDim([string]$mod, $w) {
@@ -201,6 +203,9 @@ function Invoke-PrepareDim([string]$mod, $w) {
         biome = "$data/worldgen/biome/my_dimension.json"; ore = "$data/worldgen/configured_feature/my_ore.json"; place = "$data/worldgen/placed_feature/my_ore.json"
         tree = "$data/worldgen/configured_feature/my_tree.json"; treeplace = "$data/worldgen/placed_feature/my_tree.json" }
     foreach ($p in $files.Values) { if (Test-Path $p) { Remove-Item $p -Force } }
+    foreach ($dir in "$data/worldgen/configured_feature", "$data/worldgen/placed_feature") { Get-ChildItem $dir -Filter 'my_*.json' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue }
+    $lootFile = "$data/loot_table/chests/my_chest.json"
+    if (Test-Path $lootFile) { Remove-Item $lootFile -Force }
     $d = $w.dim
     if (-not $d -or -not [string]$d.shape) { return $false }
     foreach ($p in $files.Values) { New-Item -ItemType Directory -Force (Split-Path $p) | Out-Null }
@@ -208,6 +213,14 @@ function Invoke-PrepareDim([string]$mod, $w) {
     $top = Get-DimBlockId $d.top $known 'minecraft:grass_block'
     $under = Get-DimBlockId $d.under $known 'minecraft:dirt'
     $deep = Get-DimBlockId $d.deep $known 'minecraft:stone'
+    # More layers between the top and "under" (Ben, 1 Dec): each a block and how thick. At most 4.
+    $extra = New-Object System.Collections.ArrayList
+    foreach ($l in @($d.layers)) {
+        if ($extra.Count -ge 4 -or -not $l -or -not $known.ContainsKey([string]$l.b)) { continue }
+        $n = @{ thin = 1; mid = 3; thick = 6 }[[string]$l.n]
+        if (-not $n) { $n = 3 }
+        [void]$extra.Add([pscustomobject]@{ b = [string]$l.b; n = $n })
+    }
     $state = { param($id) '{ "Name": "' + $id + '" }' }
     $shape = [string]$d.shape
     $preset = @{ hills = 'overworld'; mountains = 'amplified'; islands = 'floating_islands'; caves = 'caves' }[$shape]
@@ -243,21 +256,27 @@ function Invoke-PrepareDim([string]$mod, $w) {
         ' "monster_spawn_light_level": { "type": "minecraft:uniform", "min_inclusive": 0, "max_inclusive": 7 } }'
     [IO.File]::WriteAllText($files.type, $type, $utf8)
 
-    # The rare mineral: where it hides in the two lower layers, how deep and how much.
+    # The minerals: where each hides in the lower layers, how deep and how much. The first is the studio's "rare
+    # mineral"; up to 4 more come from "more minerals" (Ben, 1 Dec).
     $features = @(0..10 | ForEach-Object { , (New-Object System.Collections.ArrayList) })
-    $ore = $d.ore
-    if ($ore -and $known.ContainsKey([string]$ore.b)) {
+    $ground = @{ flat = 63; hills = 128; mountains = 128; islands = 110; caves = 192 }[$shape]
+    $hosts = (@($deep, $under) + @($extra | ForEach-Object { $_.b }) | Select-Object -Unique)
+    $oreList = @(@($d.ore) + @(@($d.ores) | Select-Object -First 4) | Where-Object { $_ -and $known.ContainsKey([string]$_.b) })
+    $i = 0
+    foreach ($ore in $oreList) {
+        $i++
+        $nm = 'my_ore'; if ($i -gt 1) { $nm = "my_ore_$i" }
         $how = @{ very = @(1, 3); rare = @(4, 5); lots = @(12, 8) }[[string]$ore.rare]
         if (-not $how) { $how = @(4, 5) }
-        $ground = @{ flat = 63; hills = 128; mountains = 128; islands = 110; caves = 192 }[$shape]
         $span = @{ deep = @(0, 0.3); middle = @(0.3, 0.7); top = @(0.7, 1.0) }[[string]$ore.depth]
         if (-not $span) { $span = @(0, 0.3) }
         $lo = [int]($ground * $span[0]); $hi = [Math]::Max($lo + 4, [int]($ground * $span[1]))
         if ($shape -eq 'islands') { $lo = [Math]::Max($lo, 50); $hi = [Math]::Max($hi, $lo + 4) }
-        $targets = (@($deep, $under) | Select-Object -Unique | ForEach-Object { '{ "target": { "predicate_type": "minecraft:block_match", "block": "' + $_ + '" }, "state": ' + (& $state ([string]$ore.b)) + ' }' }) -join ', '
-        [IO.File]::WriteAllText($files.ore, '{ "type": "minecraft:ore", "config": { "discard_chance_on_air_exposure": 0.0, "size": ' + $how[1] + ', "targets": [ ' + $targets + ' ] } }', $utf8)
-        [IO.File]::WriteAllText($files.place, '{ "feature": "myworld:my_ore", "placement": [ { "type": "minecraft:count", "count": ' + $how[0] + ' }, { "type": "minecraft:in_square" }, { "type": "minecraft:height_range", "height": { "type": "minecraft:uniform", "min_inclusive": { "above_bottom": ' + $lo + ' }, "max_inclusive": { "above_bottom": ' + $hi + ' } } }, { "type": "minecraft:biome" } ] }', $utf8)
-        [void]$features[6].Add('"myworld:my_ore"')
+        $targets = ($hosts | Where-Object { $_ -ne [string]$ore.b } | ForEach-Object { '{ "target": { "predicate_type": "minecraft:block_match", "block": "' + $_ + '" }, "state": ' + (& $state ([string]$ore.b)) + ' }' }) -join ', '
+        if (-not $targets) { continue }
+        [IO.File]::WriteAllText("$data/worldgen/configured_feature/$nm.json", '{ "type": "minecraft:ore", "config": { "discard_chance_on_air_exposure": 0.0, "size": ' + $how[1] + ', "targets": [ ' + $targets + ' ] } }', $utf8)
+        [IO.File]::WriteAllText("$data/worldgen/placed_feature/$nm.json", '{ "feature": "myworld:' + $nm + '", "placement": [ { "type": "minecraft:count", "count": ' + $how[0] + ' }, { "type": "minecraft:in_square" }, { "type": "minecraft:height_range", "height": { "type": "minecraft:uniform", "min_inclusive": { "above_bottom": ' + $lo + ' }, "max_inclusive": { "above_bottom": ' + $hi + ' } } }, { "type": "minecraft:biome" } ] }', $utf8)
+        [void]$features[6].Add('"myworld:' + $nm + '"')
     }
     foreach ($p in @($d.plants)) {
         $pl = $script:DimPlants[[string]$p]
@@ -289,24 +308,73 @@ function Invoke-PrepareDim([string]$mod, $w) {
             foreach ($f in $files.tree, $files.treeplace) { if (Test-Path $f) { Remove-Item $f -Force } }
         }
     }
+    # Things lying on the ground (Ben, 1 Dec): up to 5 blocks, each alone on the surface, on anything solid.
+    $onTop = { param($count) if ($roof) { '{ "type": "minecraft:count_on_every_layer", "count": ' + $count + ' }' } else { '{ "type": "minecraft:count", "count": ' + $count + ' }, { "type": "minecraft:in_square" }, { "type": "minecraft:heightmap", "heightmap": "MOTION_BLOCKING" }' } }
+    $air = '{ "type": "minecraft:block_predicate_filter", "predicate": { "type": "minecraft:all_of", "predicates": [ { "type": "minecraft:matching_block_tag", "tag": "minecraft:air" }, { "type": "minecraft:has_sturdy_face", "offset": [0, -1, 0], "direction": "up" } ] } }'
+    $i = 0
+    foreach ($sc in @($d.scatter)) {
+        if ($i -ge 5 -or -not $sc -or -not $known.ContainsKey([string]$sc.b)) { continue }
+        $i++
+        $count = @{ few = 2; some = 6; lots = 20 }[[string]$sc.n]
+        if (-not $count) { $count = 6 }
+        [IO.File]::WriteAllText("$data/worldgen/configured_feature/my_scatter_$i.json", '{ "type": "minecraft:simple_block", "config": { "to_place": { "type": "minecraft:simple_state_provider", "state": ' + (& $state ([string]$sc.b)) + ' } } }', $utf8)
+        [IO.File]::WriteAllText("$data/worldgen/placed_feature/my_scatter_$i.json", '{ "feature": "myworld:my_scatter_' + $i + '", "placement": [ ' + (& $onTop $count) + ', ' + $air + ', { "type": "minecraft:biome" } ] }', $utf8)
+        [void]$features[9].Add('"myworld:my_scatter_' + $i + '"')
+    }
+    # Treasure chests (Ben, 1 Dec): a chest on the ground with the kid's items inside, picked at random when it's opened.
+    # The chest is placed by MyDimension.java ("myworld:loot_chest"); an older MyDimension.java without it gets no chests.
+    $ch = $d.chest
+    $dimJava = Join-Path $mod 'src/main/java/make/myworld/MyDimension.java'
+    if ($ch -and (Test-Path $dimJava) -and ([IO.File]::ReadAllText($dimJava).Contains('loot_chest'))) {
+        $mcItems = @{}
+        $f = Join-Path (Split-Path $mod) 'hub/mc_items.json'
+        if (Test-Path $f) { try { foreach ($e in ([IO.File]::ReadAllText($f, [Text.Encoding]::UTF8) | ConvertFrom-Json)) { $mcItems['minecraft:' + $e[0]] = $true } } catch {} }
+        foreach ($x in @($w.items) + @($w.blocks)) { if ([string]$x.id -match '^[a-z][a-z0-9_]{0,39}$') { $mcItems['myworld:' + $x.id] = $true } }
+        $loot = @(@($ch.items) | ForEach-Object { [string]$_ } | Where-Object { $mcItems.ContainsKey($_) } | Select-Object -Unique -First 9)
+        if ($loot.Count -gt 0) {
+            $entries = ($loot | ForEach-Object { '{ "type": "minecraft:item", "name": "' + $_ + '", "functions": [ { "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 1, "max": 3 } } ] }' }) -join ', '
+            New-Item -ItemType Directory -Force (Split-Path $lootFile) | Out-Null
+            [IO.File]::WriteAllText($lootFile, '{ "type": "minecraft:chest", "pools": [ { "rolls": { "type": "minecraft:uniform", "min": 2, "max": 5 }, "entries": [ ' + $entries + ' ] } ] }', $utf8)
+            $every = @{ few = 10; some = 4; lots = 1 }[[string]$ch.n]
+            if (-not $every) { $every = 4 }
+            [IO.File]::WriteAllText("$data/worldgen/configured_feature/my_chest.json", '{ "type": "myworld:loot_chest", "config": {} }', $utf8)
+            [IO.File]::WriteAllText("$data/worldgen/placed_feature/my_chest.json", '{ "feature": "myworld:my_chest", "placement": [ { "type": "minecraft:rarity_filter", "chance": ' + $every + ' }, ' + (& $onTop 1) + ', { "type": "minecraft:surface_water_depth_filter", "max_water_depth": 0 }, ' + $air + ', { "type": "minecraft:biome" } ] }', $utf8)
+            [void]$features[9].Add('"myworld:my_chest"')
+        }
+    }
     $carvers = ''
     if ($shape -eq 'hills' -or $shape -eq 'mountains') { $carvers = '"minecraft:cave", "minecraft:cave_extra_underground", "minecraft:canyon"' }
     $spawners = (@('ambient', 'axolotls', 'creature', 'misc', 'monster', 'underground_water_creature', 'water_ambient', 'water_creature') | ForEach-Object { '"' + $_ + '": []' }) -join ', '
     $steps = ($features | ForEach-Object { '[ ' + ($_ -join ', ') + ' ]' }) -join ', '
-    $biome = '{ "attributes": { "minecraft:visual/sky_color": "' + $sky + '", "minecraft:visual/fog_color": "' + $fog + '" }, "carvers": [ ' + $carvers + ' ], "downfall": 0.4,' +
+    $airPart = ''
+    $pt = $script:DimAir[[string]$d.air]
+    if ($pt) {
+        $prob = @{ few = '0.01'; some = '0.04'; lots = '0.12' }[[string]$d.airn]
+        if (-not $prob) { $prob = '0.04' }
+        $airPart = ', "minecraft:visual/ambient_particles": [ { "particle": { "type": "minecraft:' + $pt + '" }, "probability": ' + $prob + ' } ]'
+    }
+    $biome = '{ "attributes": { "minecraft:visual/sky_color": "' + $sky + '", "minecraft:visual/fog_color": "' + $fog + '"' + $airPart + ' }, "carvers": [ ' + $carvers + ' ], "downfall": 0.4,' +
         ' "effects": { "water_color": "#3f76e4" }, "features": [ ' + $steps + ' ], "has_precipitation": true,' +
         ' "spawn_costs": {}, "spawners": { ' + $spawners + ' }, "temperature": 0.8 }'
     [IO.File]::WriteAllText($files.biome, $biome, $utf8)
 
     # The ground: flat layers, or one of Minecraft's shapes with the kid's blocks. The kid's liquid fills the low parts.
     if ($shape -eq 'flat') {
-        $layers = '{ "block": "minecraft:bedrock", "height": 1 }, { "block": "' + $deep + '", "height": 59 }, { "block": "' + $under + '", "height": 3 }, { "block": "' + $top + '", "height": 1 }'
+        $sum = 0; foreach ($l in $extra) { $sum += $l.n }
+        $mid = @(@($extra)[($extra.Count - 1)..0] | Where-Object { $_ } | ForEach-Object { '{ "block": "' + $_.b + '", "height": ' + $_.n + ' }' })
+        if ($extra.Count -eq 0) { $mid = @() }
+        $low = @('{ "block": "minecraft:bedrock", "height": 1 }', ('{ "block": "' + $deep + '", "height": ' + (59 - $sum) + ' }'), ('{ "block": "' + $under + '", "height": 3 }'))
+        $layers = ($low + $mid + @('{ "block": "' + $top + '", "height": 1 }')) -join ', '
         $gen = '{ "type": "minecraft:flat", "settings": { "biome": "myworld:my_dimension", "features": true, "lakes": false, "layers": [ ' + $layers + ' ], "structure_overrides": [] } }'
     } else {
         $fluid = @{ water = '{ "Name": "minecraft:water", "Properties": { "level": "0" } }'; lava = '{ "Name": "minecraft:lava", "Properties": { "level": "0" } }'; none = '{ "Name": "minecraft:air" }' }[[string]$d.fluid]
         if (-not $fluid) { $fluid = '{ "Name": "minecraft:water", "Properties": { "level": "0" } }' }
-        $depth = { param($add, $id) '{ "type": "minecraft:condition", "if_true": { "type": "minecraft:stone_depth", "offset": 0, "surface_type": "floor", "add_surface_depth": ' + $add + ', "secondary_depth_range": 0 }, "then_run": { "type": "minecraft:block", "result_state": ' + (& $state $id) + ' } }' }
-        $layer = '{ "type": "minecraft:sequence", "sequence": [ ' + (& $depth 'false' $top) + ', ' + (& $depth 'true' $under) + ' ] }'
+        $depth = { param($add, $id, $off) '{ "type": "minecraft:condition", "if_true": { "type": "minecraft:stone_depth", "offset": ' + $off + ', "surface_type": "floor", "add_surface_depth": ' + $add + ', "secondary_depth_range": 0 }, "then_run": { "type": "minecraft:block", "result_state": ' + (& $state $id) + ' } }' }
+        $seq = @(& $depth 'false' $top 0)
+        $c = 0
+        foreach ($l in $extra) { $c += $l.n; $seq += (& $depth 'false' $l.b $c) }
+        $seq += (& $depth 'true' $under $c)
+        $layer = '{ "type": "minecraft:sequence", "sequence": [ ' + ($seq -join ', ') + ' ] }'
         if ($shape -eq 'hills' -or $shape -eq 'mountains') { $layer = '{ "type": "minecraft:condition", "if_true": { "type": "minecraft:above_preliminary_surface" }, "then_run": ' + $layer + ' }' }
         $rules = @($layer)
         if ($shape -ne 'islands') { $rules = @('{ "type": "minecraft:condition", "if_true": { "type": "minecraft:vertical_gradient", "random_name": "minecraft:bedrock_floor", "true_at_and_below": { "above_bottom": 0 }, "false_at_and_above": { "above_bottom": 5 } }, "then_run": { "type": "minecraft:block", "result_state": { "Name": "minecraft:bedrock" } } }') + $rules }

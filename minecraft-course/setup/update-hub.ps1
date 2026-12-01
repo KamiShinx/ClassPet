@@ -116,6 +116,7 @@ $want = [ordered]@{
   'block_gilded_blackstone' = 'block/gilded_blackstone'; 'block_purpur_block' = 'block/purpur_block'; 'item_ender_eye' = 'item/ender_eye'
   # lesson 6 (the portal): the key on the slides
   'item_flint_and_steel' = 'item/flint_and_steel'; 'item_blaze_powder' = 'item/blaze_powder'
+  'block_pumpkin_side' = 'block/pumpkin_side'; 'block_sandstone' = 'block/sandstone'; 'block_gold_ore' = 'block/gold_ore'; 'item_firework_star' = 'item/firework_star'
 }
 # ---------- 3. every Minecraft item, for the studio's ingredient menu ----------
 # hub\mc_items.json = [[id, English name, Hebrew name, picture number, 1 if it's a block], ...] and hub\mc_items.png =

@@ -12,6 +12,11 @@ import com.mojang.serialization.Codec;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.ChestRenderer;
+import net.minecraft.client.renderer.blockentity.state.ChestRenderState;
+import net.minecraft.client.resources.model.sprite.SpriteId;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
@@ -19,25 +24,37 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.LevelResource;
+import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
@@ -64,10 +81,53 @@ public final class MyDimension {
     /** What's inside: the items the kid picked in the studio (data/myworld/loot_table/chests/my_chest.json). */
     static final ResourceKey<LootTable> CHEST_LOOT = ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(MyWorld.MOD_ID, "chests/my_chest"));
 
+    /**
+     * The treasure chest (Ben, 1 Dec): a chest of its own, so it can look like treasure (gold and dark wood) while the
+     * kid's ordinary chests stay as they are. The picture: textures/entity/chest/treasure.png, written by tools/common.ps1.
+     */
+    static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MyWorld.MOD_ID);
+    static final DeferredBlock<Block> TREASURE = Kit.BLOCKS.registerBlock("treasure_chest",
+            p -> new TreasureChest(p.mapColor(MapColor.WOOD).strength(2.5F).sound(SoundType.WOOD).noLootTable()));
+    static final Supplier<BlockEntityType<TreasureEntity>> TREASURE_ENTITY = BLOCK_ENTITIES.register("treasure_chest",
+            () -> new BlockEntityType<>(TreasureEntity::new, TREASURE.get()));
+
     static void register(IEventBus modEventBus) {
         NeoForge.EVENT_BUS.addListener(MyDimension::onServerTick);
         NeoForge.EVENT_BUS.addListener(MyDimension::onAboutToStart);
         FEATURES.register(modEventBus);
+        BLOCK_ENTITIES.register(modEventBus);
+    }
+
+    static final class TreasureChest extends ChestBlock {
+        TreasureChest(Properties p) { super(() -> TREASURE_ENTITY.get(), SoundEvents.CHEST_OPEN, SoundEvents.CHEST_CLOSE, p); }
+
+        @Override
+        public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new TreasureEntity(pos, state); }
+    }
+
+    public static final class TreasureEntity extends ChestBlockEntity {
+        TreasureEntity(BlockPos pos, BlockState state) { super(TREASURE_ENTITY.get(), pos, state); }
+    }
+
+    /** In the game window: the treasure chest is drawn like a chest, with its own picture. */
+    @EventBusSubscriber(modid = MyWorld.MOD_ID, value = Dist.CLIENT)
+    public static final class TreasureLook {
+        private TreasureLook() {}
+
+        @SubscribeEvent
+        static void onRenderers(EntityRenderersEvent.RegisterRenderers event) {
+            event.registerBlockEntityRenderer(TREASURE_ENTITY.get(), Renderer::new);
+        }
+
+        static final class Renderer extends ChestRenderer<TreasureEntity> {
+            Renderer(BlockEntityRendererProvider.Context context) { super(context); }
+
+            @Override
+            protected SpriteId getCustomSprite(TreasureEntity chest, ChestRenderState state) {
+                String n = switch (state.type) { case LEFT -> "treasure_left"; case RIGHT -> "treasure_right"; default -> "treasure"; };
+                return Sheets.CHEST_MAPPER.apply(Identifier.fromNamespaceAndPath(MyWorld.MOD_ID, n));
+            }
+        }
     }
 
     /** A chest on the ground, facing any way, filled from the kid's list the first time someone opens it. */
@@ -79,7 +139,7 @@ public final class MyDimension {
             WorldGenLevel level = ctx.level();
             BlockPos at = ctx.origin();
             if (!level.getBlockState(at).isAir() || !level.getBlockState(at.below()).isFaceSturdy(level, at.below(), Direction.UP)) return false;
-            level.setBlock(at, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.Plane.HORIZONTAL.getRandomDirection(ctx.random())), 2);
+            level.setBlock(at, TREASURE.get().defaultBlockState().setValue(ChestBlock.FACING, Direction.Plane.HORIZONTAL.getRandomDirection(ctx.random())), 2);
             RandomizableContainer.setBlockEntityLootTable(level, ctx.random(), at, CHEST_LOOT);
             return true;
         }

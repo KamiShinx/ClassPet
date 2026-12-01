@@ -318,7 +318,10 @@ function dimHTML(){
       ${(d.scatter || []).length < 5 ? `<div class="st-row"><button class="btn" data-ladd="scatter">+ משהו על האדמה</button><small class="st-hint">קוביות שמונחות פה ושם על האדמה: סלעים, זהב, הקוביות שלכם.</small></div>` : ""}</section>
     <section><h3>תיבות אוצר</h3>${ch ? `<div class="dm-loot">${(ch.items || []).map((c, i) => `<button class="dm-cur" data-cdel="${i}" title="להוציא מהתיבה">${ingPic(c)}<small>${esc(ingName(c))} ✕</small></button>`).join("")}${(ch.items || []).length < 9 ? curBtn("chest", "", "+ חפץ לתיבה") : ""}</div>${at("chest")}
       <div class="st-row"><span>כמה תיבות</span>${chs("chn", TREEN, ch.n || "some")}<button class="btn ghost" data-nochest>בלי תיבות</button></div>
-      <small class="st-hint">בכל תיבה יש כמה מהחפצים האלה, בהגרלה. עד 9 חפצים.</small>`
+      <small class="st-hint">בכל תיבה יש כמה מהחפצים האלה, בהגרלה. עד 9 חפצים.</small>
+      <div class="st-row"><span>איך התיבה נראית</span><canvas id="dm-chest" width="300" height="150" aria-label="התיבה"></canvas>
+        <button class="btn ${S.pick === "chestpx" ? "go" : "ghost"}" data-chestdraw>${S.pick === "chestpx" ? "סיימתי לצייר" : "לצייר את התיבה"}</button></div>
+      ${S.pick === "chestpx" ? `<div class="st-grid dm-paint">${paintHTML()}<small class="st-hint">הציור נכנס למכסה ולארבעת הצדדים, בתוך המסגרת והמנעול מזהב. משבצת ריקה תהיה עץ.</small></div>` : ""}`
       : `<div class="st-row"><button class="btn" data-addchest>+ תיבות אוצר</button><small class="st-hint">תיבות על האדמה של הממד, עם חפצים שאתם בוחרים.</small></div>`}</section>
     <section><h3>השמיים והערפל</h3><div class="st-row dm-sky"><label>שמיים<input type="color" data-dt="sky" value="${esc(d.sky)}"></label><label>ערפל<input type="color" data-dt="fog" value="${esc(d.fog)}"></label>
       <div class="dm-skies">${SKIES.map(([s, f]) => `<button data-sky="${s},${f}" style="background:linear-gradient(${s},${f})" aria-label="שמיים"></button>`).join("")}</div></div>
@@ -395,6 +398,23 @@ function bindPick(app, set, ground){
   mcHook = () => { if (document.body.contains(list) && document.activeElement !== q) list.innerHTML = pickList(ground); };
   q.focus();
 }
+/* The treasure chest as tools/common.ps1 draws it: the kid's 16x16 drawing inside gold rims, 12 wide. On the front
+   the drawing's top 4 rows go on the lid (3 pixels), the other 12 on the body (8 pixels); from above, all of it. */
+function drawChest(cv, px){
+  if (!cv) return; const g = cv.getContext("2d"), K = 10, gold = "#d69e26", wood = "#62301b", has = (px || []).some(Boolean);
+  g.clearRect(0, 0, cv.width, cv.height);
+  const face = (ox, oy, w, h, from, rows) => {
+    g.fillStyle = gold; g.fillRect(ox, oy, w * K, h * K); g.fillStyle = wood; g.fillRect(ox + K, oy + K, (w - 2) * K, (h - 2) * K);
+    if (!has) return;
+    for (let y = 0; y < h - 2; y++) for (let x = 0; x < w - 2; x++){
+      const c = px[(from + Math.floor(y * rows / (h - 2))) * 16 + Math.floor(x * 16 / (w - 2))];
+      if (c){ g.fillStyle = c; g.fillRect(ox + (x + 1) * K, oy + (y + 1) * K, K, K); }
+    }
+  };
+  face(0, 0, 14, 5, 0, 4); face(0, 5 * K, 14, 10, 4, 12);
+  g.fillStyle = "#fad650"; g.fillRect(6 * K, 3 * K, 2 * K, 4 * K);   // the lock
+  face(160, 0, 14, 14, 0, 16);
+}
 function bindDim(app){
   const box = app.querySelector(".dm"); if (!box) return;
   const d = ensureDim(), key = S.pick, again = () => { save(); box.outerHTML = dimHTML(); paintThumbs(app); bindDim(app); };
@@ -423,6 +443,8 @@ function bindDim(app){
   box.querySelectorAll("[data-cdel]").forEach(b => b.addEventListener("click", () => { d.chest.items.splice(+b.dataset.cdel, 1); again(); }));
   const ac = box.querySelector("[data-addchest]"); if (ac) ac.addEventListener("click", () => { d.chest = { items:[], n:"some" }; S.pick = "chest"; S.pickQ = ""; again(); });
   const nc = box.querySelector("[data-nochest]"); if (nc) nc.addEventListener("click", () => { delete d.chest; S.pick = ""; again(); });
+  const cd = box.querySelector("[data-chestdraw]"); if (cd) cd.addEventListener("click", () => { S.pick = S.pick === "chestpx" ? "" : "chestpx"; again(); });
+  if (d.chest){ drawChest(box.querySelector("#dm-chest"), d.chest.px); if (S.pick === "chestpx") bindPainter(box, d.chest, ".dm-none", () => drawChest(box.querySelector("#dm-chest"), d.chest.px)); }
   const at = box.querySelector("[data-addtree]"); if (at) at.addEventListener("click", () => { d.tree = { trunk:"minecraft:oak_log", leaves:"minecraft:oak_leaves", shape:"oak", n:"some" }; again(); });
   const row = /^(lay|ore|sc):(\d+)$/.exec(key || "");
   bindPick(box, code => { if (row) d[LISTS[row[1]]][+row[2]].b = code;
@@ -924,6 +946,8 @@ const CSS = `
 .studio .dm-row{align-items:center}
 .studio .dm-oreb{border-top:1px dashed var(--line);margin-top:8px;padding-top:8px}
 .studio .dm-loot{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.studio #dm-chest{width:150px;height:75px;image-rendering:pixelated}
+.studio .dm-paint{margin-top:8px;align-items:start}
 .studio .dm-layers>div{display:grid;gap:4px;font-weight:700;color:var(--muted)}
 .studio .dm-cur{display:flex;gap:8px;align-items:center;min-width:170px;padding:5px 10px 5px 6px;font:inherit;font-weight:700;border:2px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);cursor:pointer}
 .studio .dm-cur.on,.studio .dm-cur:hover{border-color:var(--grass)}

@@ -103,7 +103,11 @@ public final class Kit {
                 StringBuilder ground = new StringBuilder();
                 for (String k : new String[] { "shape", "top", "under", "deep", "fluid", "ore", "plants", "tree" }) ground.append(k).append('=').append(dim.get(k)).append(';');
                 // Added 1 Dec, counted only when the kid used them, so a dimension without them isn't made again.
-                for (String k : new String[] { "layers", "ores", "scatter", "chest" }) if (dim.has(k) && !dim.get(k).isJsonNull()) ground.append(k).append('=').append(dim.get(k)).append(';');
+                for (String k : new String[] { "layers", "ores", "scatter", "chest" }) if (dim.has(k) && !dim.get(k).isJsonNull()) {
+                    com.google.gson.JsonElement v = dim.get(k);
+                    if (k.equals("chest") && v.isJsonObject()) { v = v.deepCopy(); v.getAsJsonObject().remove("px"); }   // the chest's drawing is only its look
+                    ground.append(k).append('=').append(v).append(';');
+                }
                 MyDimension.ground = ground.toString();
             }
             // The portal to the dimension (lesson 6): frame block, key item, standing or lying, the inside's size.

@@ -146,6 +146,28 @@ function Invoke-PrepareBlocks([string]$mod, $w, $lang, [string[]]$itemIds) {
     $chestDir = Join-Path $assets 'textures/entity/chest'
     New-Item -ItemType Directory -Force $chestDir | Out-Null
     foreach ($k in $chestPics.Keys) { [IO.File]::WriteAllBytes((Join-Path $chestDir "$k.png"), [Convert]::FromBase64String($chestPics[$k])) }
+    # The kid's own drawing (the studio's "תיבות אוצר", 16x16) goes on the lid and the four sides, inside the gold
+    # rims, the same way the studio shows it: on a side the drawing's top 4 rows are the lid (3 pixels), the other 12
+    # the body (8 pixels); on top, all of it. Empty squares stay wood. The chest picture keeps Minecraft's layout:
+    # sides in a row (14 each), lid sides at y 14, body sides at y 33, the lid's top at x 28. Minecraft shows the sides
+    # mirrored and the body and the lid's top upside down, so those are drawn flipped (checked in the game, 1 Dec).
+    $px = @(); if ($w.dim -and $w.dim.chest -and $w.dim.chest.px) { $px = @($w.dim.chest.px) }
+    if ($px.Count -eq 256 -and @($px | Where-Object { $_ }).Count) {
+        try {
+            Add-Type -AssemblyName System.Drawing
+            $pic = New-Object Drawing.Bitmap (New-Object IO.MemoryStream (, [Convert]::FromBase64String($chestPics['treasure'])))
+            $face = { param($ox, $oy, $fw, $fh, $from, $rows, $flipV, $flipH)
+                for ($y = 0; $y -lt $fh; $y++) { for ($x = 0; $x -lt $fw; $x++) {
+                    $c = [string]$px[($from + [Math]::Floor($y * $rows / $fh)) * 16 + [Math]::Floor($x * 16 / $fw)]
+                    if (-not $c) { continue }
+                    $ty = if ($flipV) { $oy + $fh - 1 - $y } else { $oy + $y }
+                    $tx = if ($flipH) { $ox + $fw - 1 - $x } else { $ox + $x }
+                    $pic.SetPixel($tx, $ty, [Drawing.ColorTranslator]::FromHtml($c)) } } }
+            foreach ($u in 0, 14, 28, 42) { & $face ($u + 1) 15 12 3 0 4 $false $true; & $face ($u + 1) 34 12 8 4 12 $true $true }
+            & $face 29 1 12 12 0 16 $true $false
+            $pic.Save((Join-Path $chestDir 'treasure.png'), [Drawing.Imaging.ImageFormat]::Png); $pic.Dispose()
+        } catch { Write-Host "  The chest drawing was not used: $_" }
+    }
     [IO.File]::WriteAllText((Join-Path $assets 'blockstates/treasure_chest.json'), '{ "variants": { "": { "model": "minecraft:block/chest" } } }', $utf8)
     $lang['block.myworld.treasure_chest'] = 'Treasure chest'
     return @($ids)
